@@ -32,10 +32,7 @@ const wss = new WebSocketServer({
 const QuerySchema = z.object({
   symbol: z.string().default("btcusdt"),
   interval: z.string().default("1m"),
-  levels: z.coerce
-    .number()
-    .pipe(z.union([z.literal(5), z.literal(10), z.literal(20)]))
-    .default(20),
+  depthLimit: z.coerce.number().default(1000),
 });
 
 wss.on("connection", (client, request) => {
@@ -46,10 +43,10 @@ wss.on("connection", (client, request) => {
 
   app.log.info({ query }, "Client connected to market stream");
 
-  const provider = connectBinanceMarketStream({
+  const providerPromise = connectBinanceMarketStream({
     symbol: query.symbol,
     interval: query.interval,
-    levels: query.levels,
+    depthLimit: query.depthLimit,
     onMessage: (message) => {
       if (client.readyState === client.OPEN) {
         client.send(JSON.stringify(message));
@@ -58,7 +55,8 @@ wss.on("connection", (client, request) => {
     onStatus: (status) => app.log.info(status),
   });
 
-  client.on("close", () => {
+  client.on("close", async () => {
+    const provider = await providerPromise;
     provider.close();
     app.log.info("Client disconnected from market stream");
   });

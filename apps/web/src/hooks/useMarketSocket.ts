@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type {
   Candle,
+  LiquidityHeatmapSnapshot,
   MarketMessage,
   OrderBookSnapshot,
 } from "@crypto-terminal/shared";
@@ -8,14 +9,25 @@ import type {
 export function useMarketSocket(params: {
   symbol: string;
   interval: string;
-  levels: number;
+  depthLimit?: number;
+  heatmapMaxSnapshots?: number;
 }) {
   const [candles, setCandles] = useState<Candle[]>([]);
   const [orderbook, setOrderbook] = useState<OrderBookSnapshot | null>(null);
+  const [heatmapSnapshots, setHeatmapSnapshots] = useState<
+    LiquidityHeatmapSnapshot[]
+  >([]);
   const [connected, setConnected] = useState(false);
 
   useEffect(() => {
-    const url = `ws://localhost:8080/market?symbol=${params.symbol}&interval=${params.interval}&levels=${params.levels}`;
+    setCandles([]);
+    setOrderbook(null);
+    setHeatmapSnapshots([]);
+
+    const depthLimit = params.depthLimit ?? 1000;
+    const maxSnapshots = params.heatmapMaxSnapshots ?? 1800;
+
+    const url = `ws://localhost:8080/market?symbol=${params.symbol}&interval=${params.interval}&depthLimit=${depthLimit}`;
     const socket = new WebSocket(url);
 
     socket.onopen = () => setConnected(true);
@@ -26,6 +38,13 @@ export function useMarketSocket(params: {
 
       if (message.type === "orderbook") {
         setOrderbook(message);
+      }
+
+      if (message.type === "liquidity_heatmap") {
+        setHeatmapSnapshots((previous) => {
+          const next = [...previous, message];
+          return next.slice(-maxSnapshots);
+        });
       }
 
       if (message.type === "candle") {
@@ -46,11 +65,17 @@ export function useMarketSocket(params: {
     };
 
     return () => socket.close();
-  }, [params.symbol, params.interval, params.levels]);
+  }, [
+    params.symbol,
+    params.interval,
+    params.depthLimit,
+    params.heatmapMaxSnapshots,
+  ]);
 
   return {
     candles,
     orderbook,
+    heatmapSnapshots,
     connected,
   };
 }
