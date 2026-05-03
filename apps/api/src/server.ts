@@ -3,6 +3,7 @@ import cors from "@fastify/cors";
 import { WebSocketServer } from "ws";
 import { z } from "zod";
 import { connectBinanceMarketStream } from "./providers/binanceProvider.js";
+import { historyRoutes } from "./routes/history.routes.js";
 
 const app = Fastify({
   logger: true,
@@ -18,6 +19,8 @@ app.get("/health", async () => {
     service: "crypto-liquidity-terminal-api",
   };
 });
+
+await app.register(historyRoutes);
 
 const server = await app.listen({
   port: 8080,

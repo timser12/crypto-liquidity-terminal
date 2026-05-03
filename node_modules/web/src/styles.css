@@ -86,6 +86,7 @@ select {
 
 .chart {
   width: 100%;
+  position: relative;
 }
 
 .panel {
@@ -124,6 +125,12 @@ select {
   padding: 6px 8px;
   font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
   font-size: 12px;
+}
+.volume-profile-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
 }
 
 .book-table {
@@ -287,5 +294,65 @@ select {
 }
 
 .heatmap-canvas-wrapper canvas:active {
+  cursor: grabbing;
+}
+
+.info-banner,
+.error-banner {
+  margin-bottom: 16px;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 14px;
+}
+
+.info-banner {
+  background: rgba(59, 130, 246, 0.12);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.25);
+}
+
+.error-banner {
+  background: rgba(239, 68, 68, 0.12);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+}
+
+.orderflow-panel {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+
+.orderflow-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  padding: 16px;
+  border-bottom: 1px solid #1e293b;
+}
+
+.orderflow-header h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.orderflow-header span {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.orderflow-canvas-wrapper {
+  width: 100%;
+}
+
+.orderflow-canvas-wrapper canvas {
+  display: block;
+  cursor: grab;
+}
+
+.orderflow-canvas-wrapper canvas:active {
   cursor: grabbing;
 }

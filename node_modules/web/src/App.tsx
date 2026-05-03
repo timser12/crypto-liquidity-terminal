@@ -1,20 +1,34 @@
 import { useState } from "react";
-import { CandlestickChart } from "./components/CandlestickChart";
+import { OrderFlowChart } from "./components/OrderFlowChart";
 import { OrderBook } from "./components/OrderBook";
 import { OrderBookHeatmap } from "./components/OrderBookHeatmap";
 import { useMarketSocket } from "./hooks/useMarketSocket";
+import { useVolumeCandles } from "./hooks/useVolumeCandles";
 import "./styles.css";
 
 export default function App() {
   const [symbol, setSymbol] = useState("btcusdt");
-  const [levels, setLevels] = useState(20);
-  const [priceBucketSize, setPriceBucketSize] = useState(1);
+  const [priceBucketSize, setPriceBucketSize] = useState(10);
+  const [targetVolume, setTargetVolume] = useState(5);
+  const [lookbackMinutes, setLookbackMinutes] = useState(120);
 
-  const { candles, orderbook, heatmapSnapshots, connected } = useMarketSocket({
+  const { orderbook, heatmapSnapshots, connected } = useMarketSocket({
     symbol,
     interval: "1m",
     depthLimit: 1000,
     heatmapMaxSnapshots: 1800,
+  });
+
+  const {
+    candles: volumeCandles,
+    heatmap: historicalHeatmap,
+    loading,
+    error,
+  } = useVolumeCandles({
+    symbol,
+    lookbackMinutes,
+    targetVolume,
+    priceBucketSize,
   });
 
   return (
@@ -22,7 +36,10 @@ export default function App() {
       <header className="topbar">
         <div>
           <h1>Crypto Liquidity Terminal</h1>
-          <p>Live candlestick chart, order book, and liquidity heatmap</p>
+          <p>
+            Volume candles, historical volume profile, live order book, and
+            liquidity heatmap
+          </p>
         </div>
 
         <div className="controls">
@@ -37,23 +54,39 @@ export default function App() {
           </select>
 
           <select
-            value={levels}
-            onChange={(event) => setLevels(Number(event.target.value))}
+            value={targetVolume}
+            onChange={(event) => setTargetVolume(Number(event.target.value))}
           >
-            <option value={5}>5 levels</option>
-            <option value={10}>10 levels</option>
-            <option value={20}>20 levels</option>
+            <option value={1}>1 volume candle</option>
+            <option value={2}>2 volume candle</option>
+            <option value={5}>5 volume candle</option>
+            <option value={10}>10 volume candle</option>
+            <option value={25}>25 volume candle</option>
+            <option value={50}>50 volume candle</option>
           </select>
 
           <select
             value={priceBucketSize}
             onChange={(event) => setPriceBucketSize(Number(event.target.value))}
           >
-            <option value={0.1}>0.1 price bucket</option>
-            <option value={0.5}>0.5 price bucket</option>
-            <option value={1}>1 price bucket</option>
-            <option value={5}>5 price bucket</option>
-            <option value={10}>10 price bucket</option>
+            <option value={0.1}>0.1 profile bucket</option>
+            <option value={0.5}>0.5 profile bucket</option>
+            <option value={1}>1 profile bucket</option>
+            <option value={5}>5 profile bucket</option>
+            <option value={10}>10 profile bucket</option>
+            <option value={25}>25 profile bucket</option>
+            <option value={50}>50 profile bucket</option>
+          </select>
+
+          <select
+            value={lookbackMinutes}
+            onChange={(event) => setLookbackMinutes(Number(event.target.value))}
+          >
+            <option value={30}>30m history</option>
+            <option value={60}>1h history</option>
+            <option value={120}>2h history</option>
+            <option value={240}>4h history</option>
+            <option value={720}>12h history</option>
           </select>
 
           <span className={connected ? "status online" : "status offline"}>
@@ -62,15 +95,25 @@ export default function App() {
         </div>
       </header>
 
+      {loading && (
+        <div className="info-banner">Loading historical volume data...</div>
+      )}
+      {error && <div className="error-banner">{error}</div>}
+
       <section className="layout">
         <div className="main-column">
           <div className="chart-panel">
-            <CandlestickChart candles={candles} />
+            <OrderFlowChart
+              candles={volumeCandles}
+              heatmap={historicalHeatmap}
+              height={720}
+              priceBucketSize={priceBucketSize}
+            />
           </div>
 
           <OrderBookHeatmap
             snapshots={heatmapSnapshots}
-            height={360}
+            height={520}
             priceBucketSize={priceBucketSize}
           />
         </div>
